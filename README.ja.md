@@ -59,6 +59,9 @@ git の情報は `git` コマンドを使わず `.git/HEAD` を直接読みま�
 
 [最新リリース](https://github.com/karamage/agent-bar/releases/latest) から `AgentBar.zip` をダウンロードし、`/Applications` に移動して開いてください。
 
+> [!NOTE]
+> リリース版はまだ公証（notarization）していないため、初回起動は macOS にブロックされます。**システム設定 → プライバシーとセキュリティ** で「このまま開く」を押すか、`xattr -dr com.apple.quarantine /Applications/AgentBar.app` を実行してください。ソースからビルドした場合はこの手順は不要です。
+
 ソースからビルドする場合は Command Line Tools だけで足ります（Xcode は不要）。
 
 ```sh

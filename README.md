@@ -75,6 +75,9 @@ to a 1 Hz clock instead of running every frame. Run `AgentBar --bench` to measur
 
 **Download:** grab `AgentBar.zip` from the [latest release](https://github.com/karamage/agent-bar/releases/latest), unzip, move to `/Applications`, open.
 
+> [!NOTE]
+> Release builds are not notarized yet, so macOS blocks the first launch. Open **System Settings → Privacy & Security** and click **Open Anyway**, or run `xattr -dr com.apple.quarantine /Applications/AgentBar.app`. Building from source avoids this entirely.
+
 **Build from source** (only Command Line Tools needed, no Xcode):
 
 ```sh
