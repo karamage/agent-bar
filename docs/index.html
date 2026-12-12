@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AgentBar: menu bar monitor for Claude Code and Codex sessions on macOS</title>
+<meta name="description" content="AgentBar is a free, open-source macOS menu bar app that shows which Claude Code and Codex CLI sessions are running, idle or waiting for permission approval, with git worktree badges, timers and one-click terminal switching. Native Swift, 1.3 MB.">
+<link rel="canonical" href="https://karamage.github.io/agent-bar/">
+<link rel="alternate" hreflang="en" href="https://karamage.github.io/agent-bar/">
+<link rel="alternate" hreflang="ja" href="https://karamage.github.io/agent-bar/ja/">
+<link rel="alternate" hreflang="x-default" href="https://karamage.github.io/agent-bar/">
+<link rel="icon" type="image/png" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<meta name="theme-color" content="#e4ebea">
+
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="AgentBar">
+<meta property="og:title" content="AgentBar: every coding agent on your Mac, one glance away">
+<meta property="og:description" content="See which Claude Code and Codex sessions are running, idle or stuck on a permission prompt, right in the macOS menu bar. Jump to the right terminal tab in one click.">
+<meta property="og:url" content="https://karamage.github.io/agent-bar/">
+<meta property="og:image" content="https://karamage.github.io/agent-bar/og.png">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="AgentBar popover listing four Claude Code and Codex sessions: one needs approval, two are running, one is idle">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="ja_JP">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="AgentBar: every coding agent on your Mac, one glance away">
+<meta name="twitter:description" content="macOS menu bar monitor for Claude Code and Codex: running, idle, needs approval. Native Swift, 1.3 MB, open source.">
+<meta name="twitter:image" content="https://karamage.github.io/agent-bar/og.png">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&display=swap">
+<link rel="stylesheet" href="site.css">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "AgentBar",
+  "applicationCategory": "DeveloperApplication",
+  "operatingSystem": "macOS 14 or later",
+  "description": "Menu bar monitor for Claude Code and Codex CLI sessions on macOS. Shows running, idle and needs-approval states, git worktrees and timers, and switches to the right terminal tab in one click.",
+  "url": "https://karamage.github.io/agent-bar/",
+  "downloadUrl": "https://github.com/karamage/agent-bar/releases/latest",
+  "softwareVersion": "0.1.0",
+  "fileSize": "1.3MB",
+  "license": "https://opensource.org/licenses/MIT",
+  "image": "https://karamage.github.io/agent-bar/og.png",
+  "screenshot": "https://karamage.github.io/agent-bar/hero-light.png",
+  "codeRepository": "https://github.com/karamage/agent-bar",
+  "programmingLanguage": "Swift",
+  "author": { "@type": "Person", "name": "karamage", "url": "https://github.com/karamage" },
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "How do I know when Claude Code is waiting for permission approval?",
+      "acceptedAnswer": { "@type": "Answer", "text": "AgentBar shows an amber, blinking bar in the macOS menu bar for every Claude Code or Codex session that is blocked on a permission prompt, and can send a notification. Clicking it brings the right terminal tab to the front." }
+    },
+    {
+      "@type": "Question",
+      "name": "Can I monitor several Claude Code sessions running in different git worktrees?",
+      "acceptedAnswer": { "@type": "Answer", "text": "Yes. AgentBar lists every session with its repository, branch and git worktree, so two sessions in the same repo on different branches are easy to tell apart." }
+    },
+    {
+      "@type": "Question",
+      "name": "Does AgentBar send my code or transcripts anywhere?",
+      "acceptedAnswer": { "@type": "Answer", "text": "No. AgentBar is fully local. It makes no network requests and only reads process metadata, the tail of transcript files and .git/HEAD." }
+    },
+    {
+      "@type": "Question",
+      "name": "Which terminals does AgentBar support?",
+      "acceptedAnswer": { "@type": "Answer", "text": "Ghostty, iTerm2, Terminal, Warp, kitty, WezTerm, cmux, VS Code, Cursor, Zed and others. In Terminal.app and iTerm2 it selects the exact tab." }
+    }
+  ]
+}
+</script>
+</head>
+<body>
+
+<header class="menubar">
+  <a class="app" href="./">AgentBar</a>
+  <nav aria-label="Sections">
+    <a href="#states">States</a>
+    <a href="#features">Features</a>
+    <a href="#install">Install</a>
+    <a href="#faq">FAQ</a>
+    <a href="https://github.com/karamage/agent-bar">GitHub</a>
+    <a href="ja/" hreflang="ja" lang="ja">日本語</a>
+  </nav>
+  <div class="right">
+    <span class="glyph" role="img" aria-label="AgentBar menu bar icon: two agents running, one needs approval, one idle">
+      <i class="run"></i><i class="need"></i><i class="run"></i><i class="idle"></i>
+    </span>
+  </div>
+</header>
+
+<main>
+  <div class="hero">
+    <h1>Every agent.<br>One glance.</h1>
+    <p class="lede">AgentBar is a macOS menu bar app that shows which Claude Code and Codex sessions are running, idle, or stuck on a permission prompt. Click once to jump to the right terminal tab.</p>
+    <div class="actions">
+      <a class="btn primary" href="https://github.com/karamage/agent-bar/releases/latest">Download for macOS</a>
+      <a class="btn ghost" href="https://github.com/karamage/agent-bar">Star on GitHub</a>
+      <span class="fine">Free and open source. macOS 14+, Apple silicon and Intel.</span>
+    </div>
+    <figure class="shot">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="hero-dark.png">
+        <img src="hero-light.png" width="1600" height="832" alt="AgentBar popover listing four agent sessions: one Claude Code session needs approval for a database migration, two are running, one is idle">
+      </picture>
+    </figure>
+  </div>
+
+  <section id="states" aria-labelledby="states-h">
+    <h2 id="states-h">Which agent is waiting on you?</h2>
+    <p>You started three agents in three worktrees. One has been sitting on <code>Allow Bash(pnpm db:migrate)?</code> for ten minutes, and you have no idea which tab it's in. AgentBar puts one slim bar per agent in the menu bar.</p>
+    <div class="states">
+      <div class="state run"><span class="bar" aria-hidden="true"></span><div><h3>Running</h3><p>Thinking, streaming or executing a tool.</p></div></div>
+      <div class="state need"><span class="bar" aria-hidden="true"></span><div><h3>Needs you</h3><p>Blocked on a permission prompt. The bar blinks amber.</p></div></div>
+      <div class="state idle"><span class="bar" aria-hidden="true"></span><div><h3>Idle</h3><p>Finished its turn and waiting for your next prompt.</p></div></div>
+    </div>
+  </section>
+
+  <section id="features" aria-labelledby="features-h">
+    <h2 id="features-h">What you get</h2>
+    <ul class="features">
+      <li><b>Claude Code and Codex CLI</b><span>Running, idle and needs-approval states. Gemini CLI is detected too (experimental).</span></li>
+      <li><b>Git worktree aware</b><span>Each session shows its repo, branch and linked worktree, so parallel agents on the same repo don't look alike.</span></li>
+      <li><b>One-click terminal switching</b><span>Ghostty, iTerm2, Terminal, Warp, kitty, WezTerm, cmux, VS Code, Cursor and Zed. Exact tab in Terminal.app and iTerm2.</span></li>
+      <li><b>Notifications</b><span>When an agent needs approval, or when a long turn finishes while you're looking elsewhere.</span></li>
+      <li><b>Timers</b><span>Time in the current state and total session uptime, updating live.</span></li>
+      <li><b>Keyboard first</b><span><kbd>⌃</kbd><kbd>⌥</kbd><kbd>A</kbd> to open from anywhere, <kbd>⌘1</kbd>–<kbd>⌘9</kbd> or <kbd>↩</kbd> to switch.</span></li>
+      <li><b>Zero config</b><span>Install and launch. Optional precise mode adds Claude Code hooks for instant, exact approval detection.</span></li>
+      <li><b>Fully local</b><span>No network requests, no analytics. Reads process metadata, transcript tails and <code>.git/HEAD</code> only.</span></li>
+    </ul>
+  </section>
+
+  <section id="performance" aria-labelledby="perf-h">
+    <h2 id="perf-h">Built to run all day</h2>
+    <p>Native Swift and SwiftUI. No Electron, no web views, no dependencies.</p>
+    <table class="numbers">
+      <tr><th scope="row">App bundle</th><td><strong>1.3 MB</strong> on Apple silicon</td></tr>
+      <tr><th scope="row">Memory when idle</th><td><strong>~11 MB</strong></td></tr>
+      <tr><th scope="row">CPU when idle</th><td><strong>~0.1%</strong>, one refresh every 3 s</td></tr>
+      <tr><th scope="row">One full refresh</th><td><strong>~0.3 ms</strong> with 570 processes</td></tr>
+    </table>
+  </section>
+
+  <section id="install" aria-labelledby="install-h">
+    <h2 id="install-h">Install</h2>
+    <p>Download <code>AgentBar.zip</code> from the <a href="https://github.com/karamage/agent-bar/releases/latest">latest release</a>, unzip it, move it to Applications and open it.</p>
+    <p class="note">Release builds are not notarized yet, so macOS blocks the first launch. Open System Settings → Privacy &amp; Security and click Open Anyway, or run <code>xattr -dr com.apple.quarantine /Applications/AgentBar.app</code>.</p>
+    <p>Or build from source with only the Command Line Tools:</p>
+    <pre><code>git clone https://github.com/karamage/agent-bar && cd agent-bar
+make install</code></pre>
+  </section>
+
+  <section id="faq" aria-labelledby="faq-h">
+    <h2 id="faq-h">Questions</h2>
+    <details>
+      <summary>How do I know when Claude Code is waiting for permission approval?</summary>
+      <p>AgentBar shows an amber, blinking bar for every session blocked on a permission prompt and can send a notification. Clicking it brings the right terminal tab to the front. Turn on precise mode for exact, instant detection through Claude Code hooks.</p>
+    </details>
+    <details>
+      <summary>Can I monitor several sessions running in different git worktrees?</summary>
+      <p>Yes. Every session shows its repository, branch and worktree, so <code>atlas</code> on <code>main</code> and <code>atlas</code> on <code>fix/refund-race</code> are easy to tell apart.</p>
+    </details>
+    <details>
+      <summary>Does AgentBar send my code or transcripts anywhere?</summary>
+      <p>No. It makes no network requests and only reads process metadata, the tail of transcript files and <code>.git/HEAD</code>.</p>
+    </details>
+    <details>
+      <summary>How does it detect state without hooks?</summary>
+      <p>It combines the process table, the last entries of Claude Code and Codex transcript files, and process activity. A pending tool call with no subprocess and no CPU activity means the agent is waiting for you.</p>
+    </details>
+  </section>
+</main>
+
+<footer>
+  <span>AgentBar is MIT licensed.</span>
+  <a href="https://github.com/karamage/agent-bar">Source on GitHub</a>
+  <a href="https://github.com/karamage/agent-bar/issues">Report an issue</a>
+  <a href="ja/" hreflang="ja" lang="ja">日本語</a>
+</footer>
+
+</body>
+</html>

@@ -13,7 +13,7 @@
   <img src="docs/hero-light.png" alt="AgentBar のポップオーバー">
 </picture>
 
-<p align="center"><a href="README.md">English</a></p>
+<p align="center"><a href="https://karamage.github.io/agent-bar/ja/"><b>Webサイト</b></a> · <a href="https://github.com/karamage/agent-bar/releases/latest">ダウンロード</a> · <a href="README.md">English</a></p>
 
 ---
 

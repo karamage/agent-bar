@@ -23,7 +23,7 @@
   <img src="docs/hero-light.png" alt="AgentBar popover listing four agent sessions: one needs approval for a database migration, two are running, one is idle">
 </picture>
 
-<p align="center"><a href="README.ja.md">日本語</a></p>
+<p align="center"><a href="https://karamage.github.io/agent-bar/"><b>Website</b></a> · <a href="https://github.com/karamage/agent-bar/releases/latest">Download</a> · <a href="README.ja.md">日本語</a></p>
 
 ---
 
