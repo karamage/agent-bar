@@ -30,7 +30,7 @@ You have three terminals open. One agent is waiting for permission to run a migr
 
 ## Install
 
-For the cat edition, use **NekoBar.zip** from [Releases](https://github.com/karamage/agent-bar/releases) when available. Unzip, move NekoBar to Applications and open it. Older AgentBar builds have the original bar icon.
+Download **[NekoBar.dmg](https://github.com/karamage/agent-bar/releases/latest/download/NekoBar.dmg)** (or choose a build from [Releases](https://github.com/karamage/agent-bar/releases)), open the disk image, drag **NekoBar** to Applications and launch it.
 
 To run this checkout with Swift 6 and the macOS Command Line Tools:
 
@@ -80,6 +80,7 @@ notify = ["/Users/YOU/.agentbar/bin/agentbar-hook", "codex"]
 make test       # Swift Testing
 make snapshot   # regenerate site sprites, GIF and screenshots from demo sessions
 make icon       # render the cat icon
+make dmg        # universal build/NekoBar.dmg
 make zip        # universal build/NekoBar.zip
 
 # The executable retains its original name.

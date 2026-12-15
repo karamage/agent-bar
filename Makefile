@@ -1,4 +1,4 @@
-.PHONY: build app run install test snapshot artwork icon zip clean
+.PHONY: build app run install test snapshot artwork icon dmg zip clean
 
 build:
 	swift build
@@ -32,6 +32,10 @@ snapshot: artwork
 
 icon: artwork
 	swift scripts/make-icon.swift Resources/AppIcon.icns
+
+dmg:
+	UNIVERSAL=1 scripts/bundle.sh
+	scripts/dmg.sh
 
 zip:
 	UNIVERSAL=1 scripts/bundle.sh

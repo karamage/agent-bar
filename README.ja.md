@@ -25,7 +25,7 @@ macOS 14 以降 · Apple silicon / Intel · Swift · MIT</p>
 
 ## インストール
 
-[リリース一覧](https://github.com/karamage/agent-bar/releases)に **NekoBar.zip** があれば、解凍して「アプリケーション」に移動し、起動します。旧版の AgentBar.zip はバー表示です。
+**[NekoBar.dmg](https://github.com/karamage/agent-bar/releases/latest/download/NekoBar.dmg)**（または[リリース一覧](https://github.com/karamage/agent-bar/releases)）をダウンロードし、開いて **NekoBar** を「アプリケーション」にドラッグ＆ドロップして起動します。
 
 ソースから試すには、Swift 6 と macOS の Command Line Tools を用意して実行します。
 
