@@ -5,9 +5,13 @@ struct Settings {
     private let d = UserDefaults.standard
 
     init() {
-        d.register(defaults: ["notifyApproval": true, "notifyFinished": true, "sound": true, "hotkey": true])
+        d.register(defaults: ["animate": true, "notifyApproval": true, "notifyFinished": true, "sound": true, "hotkey": true])
     }
 
+    var animate: Bool {
+        get { d.bool(forKey: "animate") }
+        nonmutating set { d.set(newValue, forKey: "animate") }
+    }
     var notifyApproval: Bool {
         get { d.bool(forKey: "notifyApproval") }
         nonmutating set { d.set(newValue, forKey: "notifyApproval") }

@@ -3,8 +3,13 @@ import AppKit
 
 let arguments = CommandLine.arguments
 
+if let i = arguments.firstIndex(of: "--artwork"), i + 1 < arguments.count {
+    try Artwork.export(to: URL(fileURLWithPath: arguments[i + 1]))
+    exit(0)
+}
+
 if arguments.contains("--version") {
-    print("AgentBar \(AppInfo.version)")
+    print("NekoBar \(AppInfo.version)")
     exit(0)
 }
 

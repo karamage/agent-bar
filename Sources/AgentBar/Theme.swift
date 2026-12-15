@@ -3,21 +3,20 @@ import AppKit
 import SwiftUI
 
 enum Theme {
-    // State colours, tuned to read on both light and dark vibrancy.
-    // Brighter on dark, deeper on light, so both pass contrast on vibrancy.
-    static let approval = Color(nsColor: dynamic(dark: (1.00, 0.70, 0.16), light: (0.80, 0.45, 0.00)))
-    static let running = Color(nsColor: dynamic(dark: (0.24, 0.84, 0.55), light: (0.05, 0.60, 0.33)))
-    static let waiting = Color.secondary
+    static let approval = adaptive(0xae3026, 0xff9c82)
+    static let running = adaptive(0x106955, 0x67e7c0)
+    static let waiting = adaptive(0x61527f, 0xbeb2e1)
+    static let paper = adaptive(0xfffaf1, 0x211d30)
+    static let text = adaptive(0x291e38, 0xfff4df)
+    static let muted = adaptive(0x6f6072, 0xc5b8d1)
 
-    private static func dynamic(dark: (CGFloat, CGFloat, CGFloat), light: (CGFloat, CGFloat, CGFloat)) -> NSColor {
-        NSColor(name: nil) { appearance in
+    static func adaptive(_ light: UInt32, _ dark: UInt32) -> Color {
+        Color(nsColor: NSColor(name: nil) { appearance in
             let c = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? dark : light
-            return NSColor(srgbRed: c.0, green: c.1, blue: c.2, alpha: 1)
-        }
+            return NSColor(srgbRed: CGFloat(c >> 16) / 255, green: CGFloat(c >> 8 & 255) / 255,
+                           blue: CGFloat(c & 255) / 255, alpha: 1)
+        })
     }
-
-    static let approvalNS = NSColor(srgbRed: 1.00, green: 0.70, blue: 0.16, alpha: 1)
-    static let runningNS = NSColor(srgbRed: 0.24, green: 0.84, blue: 0.55, alpha: 1)
 
     static func color(for state: SessionState) -> Color {
         switch state {
@@ -29,9 +28,9 @@ enum Theme {
 
     static func tint(for kind: AgentKind) -> Color {
         switch kind {
-        case .claude: return Color(red: 0.85, green: 0.47, blue: 0.34)
-        case .codex: return Color(white: 0.55)
-        case .gemini: return Color(red: 0.30, green: 0.55, blue: 0.96)
+        case .claude: return adaptive(0xaf4327, 0xffaa82)
+        case .codex: return adaptive(0x5442a0, 0xbfacff)
+        case .gemini: return adaptive(0x275798, 0x9bc8ff)
         }
     }
 

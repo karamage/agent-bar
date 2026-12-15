@@ -276,3 +276,26 @@ import Testing
         #expect(ProcInspect.arguments(pid: me)?.exec.isEmpty == false)
     }
 }
+
+@Suite struct CatPoseTests {
+    @Test func priority() {
+        var summary = SessionSummary([])
+        #expect(CatPose(summary) == .away)
+        summary.waiting = 8
+        #expect(CatPose(summary) == .sleeping)
+        summary.running = 2
+        #expect(CatPose(summary) == .typing)
+        summary.needsApproval = 1
+        #expect(CatPose(summary) == .calling)
+        summary.running = 0
+        #expect(CatPose(summary) == .calling)
+    }
+
+    @Test func animationBudget() {
+        #expect(CatPose.away.interval == nil)
+        for pose in CatPose.allCases where pose != .away {
+            #expect(pose.frames > 1)
+            #expect((pose.interval ?? 0) >= 0.125)
+        }
+    }
+}

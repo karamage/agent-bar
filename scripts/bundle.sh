@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds build/AgentBar.app. Works with just the Command Line Tools (no Xcode).
+# Builds build/NekoBar.app. Works with just the Command Line Tools (no Xcode).
 #   scripts/bundle.sh               # native arch
 #   UNIVERSAL=1 scripts/bundle.sh   # arm64 + x86_64
 set -euo pipefail
@@ -8,7 +8,7 @@ cd "$(dirname "$0")/.."
 VERSION="${VERSION:-$(git describe --tags --abbrev=0 2>/dev/null | sed 's/^v//' || true)}"
 VERSION="${VERSION:-0.1.0}"
 BUILD="$(git rev-list --count HEAD 2>/dev/null || echo 1)"
-APP="build/AgentBar.app"
+APP="build/NekoBar.app"
 FLAGS=(-c release -Xswiftc -Osize -Xswiftc -enforce-exclusivity=unchecked -Xlinker -dead_strip)
 
 build_arch() {

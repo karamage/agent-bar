@@ -3,8 +3,8 @@
 import AppKit
 
 let out = CommandLine.arguments.count > 1 ? CommandLine.arguments[1] : "Resources/AppIcon.icns"
-let iconset = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("AgentBar.iconset")
-try? FileManager.default.removeItem(at: iconset)
+let iconset = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("NekoBar-\(UUID().uuidString).iconset")
+defer { try? FileManager.default.removeItem(at: iconset) }
 try! FileManager.default.createDirectory(at: iconset, withIntermediateDirectories: true)
 
 func draw(_ px: Int) -> Data {
@@ -31,37 +31,15 @@ func draw(_ px: Int) -> Data {
     ctx.saveGState()
     ctx.addPath(path)
     ctx.clip()
-    let bg = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(),
-                        colors: [NSColor(srgbRed: 0.13, green: 0.13, blue: 0.17, alpha: 1).cgColor,
-                                 NSColor(srgbRed: 0.05, green: 0.05, blue: 0.07, alpha: 1).cgColor] as CFArray,
+    let bg = CGGradient(colorsSpace: CGColorSpace(name: CGColorSpace.sRGB)!,
+                        colors: [NSColor(srgbRed: 1, green: 0.58, blue: 0.5, alpha: 1).cgColor,
+                                 NSColor(srgbRed: 1, green: 0.83, blue: 0.56, alpha: 1).cgColor] as CFArray,
                         locations: [0, 1])!
     ctx.drawLinearGradient(bg, start: CGPoint(x: 0, y: body.maxY), end: CGPoint(x: 0, y: body.minY), options: [])
-    // Glow behind the bars.
-    let glow = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(),
-                          colors: [NSColor(srgbRed: 0.24, green: 0.84, blue: 0.55, alpha: 0.28).cgColor,
-                                   NSColor(srgbRed: 0.24, green: 0.84, blue: 0.55, alpha: 0).cgColor] as CFArray,
-                          locations: [0, 1])!
-    ctx.drawRadialGradient(glow, startCenter: CGPoint(x: body.midX, y: body.midY - body.height * 0.1), startRadius: 0,
-                           endCenter: CGPoint(x: body.midX, y: body.midY - body.height * 0.1), endRadius: body.width * 0.6, options: [])
-
-    // The equaliser: needs-you, running, running, waiting.
-    let bars: [(CGFloat, NSColor)] = [
-        (0.50, NSColor(srgbRed: 1.00, green: 0.70, blue: 0.16, alpha: 1)),
-        (0.62, NSColor.white),
-        (0.42, NSColor(srgbRed: 0.24, green: 0.84, blue: 0.55, alpha: 1)),
-        (0.20, NSColor.white.withAlphaComponent(0.35)),
-    ]
-    let barW = body.width * 0.105, gap = body.width * 0.07
-    let total = CGFloat(bars.count) * barW + CGFloat(bars.count - 1) * gap
-    var x = body.midX - total / 2
-    for (h, color) in bars {
-        let height = body.height * h
-        let r = CGRect(x: x, y: body.midY - height / 2, width: barW, height: height)
-        ctx.addPath(CGPath(roundedRect: r, cornerWidth: barW / 2, cornerHeight: barW / 2, transform: nil))
-        ctx.setFillColor(color.cgColor)
-        ctx.fillPath()
-        x += barW + gap
-    }
+    let source = NSBitmapImageRep(data: try! Data(contentsOf: URL(fileURLWithPath: "docs/art/mochi.png")))!.cgImage!
+    ctx.interpolationQuality = .none
+    let unit = max(0.3, s / 58)
+    ctx.draw(source, in: CGRect(x: s/2 - unit*20, y: s/2 - unit*15, width: unit*40, height: unit*30))
     // Hairline highlight.
     ctx.addPath(CGPath(roundedRect: body.insetBy(dx: s * 0.002, dy: s * 0.002), cornerWidth: radius, cornerHeight: radius, transform: nil))
     ctx.setStrokeColor(NSColor.white.withAlphaComponent(0.12).cgColor)
@@ -83,5 +61,6 @@ p.executableURL = URL(fileURLWithPath: "/usr/bin/iconutil")
 p.arguments = ["-c", "icns", iconset.path, "-o", out]
 try! p.run()
 p.waitUntilExit()
+if p.terminationStatus != 0 { exit(p.terminationStatus) }
 try! draw(512).write(to: URL(fileURLWithPath: "docs/icon.png"))
 print("wrote \(out)")

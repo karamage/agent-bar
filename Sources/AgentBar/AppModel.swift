@@ -6,6 +6,11 @@ import Foundation
 @MainActor
 final class AppModel: ObservableObject {
     @Published fileprivate(set) var sessions: [AgentSession] = []
+    let playback = CatPlayback()
+    @Published var previewPose: CatPose? {
+        didSet { onChange?() }
+    }
+    var pose: CatPose { sessions.isEmpty ? previewPose ?? .away : CatPose(summary) }
     @Published var selection: String?
     @Published fileprivate(set) var hooksInstalled = false
 
@@ -37,6 +42,7 @@ final class AppModel: ObservableObject {
     func setFastPolling(_ fast: Bool) {
         guard fast != fastPolling else { return }
         fastPolling = fast
+        if !fast { previewPose = nil }
         scheduleTimer()
         if fast { kick() }
     }
@@ -66,7 +72,8 @@ final class AppModel: ObservableObject {
         }
         if new != sessions {
             sessions = new
-            if let sel = selection, !new.contains(where: { $0.id == sel }) { selection = nil }
+            if !new.isEmpty { previewPose = nil }
+            if !new.contains(where: { $0.id == selection }) { selection = new.first?.id }
         }
         onChange?()
     }

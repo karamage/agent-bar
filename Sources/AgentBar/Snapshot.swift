@@ -1,5 +1,7 @@
 import AgentBarCore
 import AppKit
+import ImageIO
+import UniformTypeIdentifiers
 import SwiftUI
 
 /// Renders a marketing-quality still of the popover with demo data.
@@ -27,117 +29,141 @@ enum Snapshot {
         ]
     }
 
-    static func render(to url: URL, dark: Bool, empty: Bool) {
-        let model = AppModel()
-        model.showPreview(empty ? [] : demoSessions(), hooksInstalled: true)
-        model.selection = empty ? nil : model.sessions[1].id
+    /// Loop the menu bar and the actual SwiftUI header in the README.
+    static func animation(to url: URL) {
+        let sessions = demoSessions()
+        let scenes = [Array(sessions.dropFirst()), sessions, Array(sessions.suffix(1))].map(SessionSummary.init)
+        let count = scenes.reduce(0) { $0 + CatPose($1).frames }
+        guard let gif = CGImageDestinationCreateWithURL(url as CFURL, UTType.gif.identifier as CFString, count, nil)
+        else { exit(1) }
+        CGImageDestinationSetProperties(gif, [kCGImagePropertyGIFDictionary: [kCGImagePropertyGIFLoopCount: 0]] as CFDictionary)
+        let playback = CatPlayback()
+        for summary in scenes {
+            let pose = CatPose(summary)
+            for frame in 0..<pose.frames {
+                playback.frame = frame
+                let content = VStack(spacing: 0) {
+                    HStack(spacing: 14) {
+                        Image(systemName: "apple.logo")
+                        Text("Terminal").bold()
+                        Text("Shell")
+                        Spacer()
+                        Image(decorative: CatArt.menu(pose, frame: frame), scale: 1)
+                        Image(systemName: "wifi")
+                        Image(systemName: "magnifyingglass")
+                        Image(systemName: "switch.2")
+                        Text("9:41")
+                    }
+                    .font(.system(size: 13)).foregroundStyle(Theme.text)
+                    .padding(.horizontal, 15).frame(width: 432, height: 30)
+                    .background(Theme.paper)
+                    Rooftop(summary: summary, pose: pose, playback: playback)
+                }.environment(\.colorScheme, .light)
+                let renderer = ImageRenderer(content: content)
+                renderer.scale = 2
+                guard let image = renderer.cgImage else { exit(1) }
+                let metadata = [kCGImagePropertyGIFDictionary: [kCGImagePropertyGIFDelayTime: pose.interval!]]
+                CGImageDestinationAddImage(gif, image, metadata as CFDictionary)
+            }
+        }
+        if !CGImageDestinationFinalize(gif) { exit(1) }
+    }
 
-        let scene = SnapshotScene(model: model, dark: dark)
-            .environment(\.colorScheme, dark ? .dark : .light)
+    static func render(to url: URL, dark: Bool, empty: Bool) {
+        if url.pathExtension == "gif" {
+            animation(to: url)
+            return
+        }
+        let model = AppModel()
+        let sessions = demoSessions()
+        model.showPreview(empty ? [] : sessions, hooksInstalled: true)
+        model.selection = model.sessions.first?.id
+        let panel = CommandLine.arguments.contains("--panel")
+        let scene = Group {
+            if panel {
+                PopoverView(model: model, actions: PopoverActions(), frozenNow: now)
+            } else {
+                SnapshotScene(model: model, dark: dark)
+            }
+        }.environment(\.colorScheme, dark ? .dark : .light)
         let renderer = ImageRenderer(content: scene)
-        renderer.scale = 2
+        renderer.scale = panel ? 2 : 1
         guard let cg = renderer.cgImage else { fputs("render failed\n", stderr); exit(1) }
         let rep = NSBitmapImageRep(cgImage: cg)
-        try? rep.representation(using: .png, properties: [:])?.write(to: url)
+        do {
+            try rep.representation(using: .png, properties: [:])!.write(to: url)
+        } catch { fputs("\(error)\n", stderr); exit(1) }
         print("wrote \(url.path) (\(cg.width)×\(cg.height))")
     }
 }
 
-/// Wallpaper + menu bar + popover, composed like a real desktop crop.
 private struct SnapshotScene: View {
     @ObservedObject var model: AppModel
     var dark: Bool
+    private var color: Color { Theme.text }
 
     var body: some View {
-        ZStack(alignment: .top) {
-            wallpaper
-            tagline
+        ZStack(alignment: .bottom) {
+            LinearGradient(colors: [Theme.adaptive(0xff998c, 0x242046), Theme.adaptive(0xffdda3, 0x9267ad),
+                                    Theme.adaptive(0xffedb8, 0xe78380)], startPoint: .top, endPoint: .bottom)
+            Image(decorative: Skyline.draw(w: 480, h: 126, night: dark, compact: false), scale: 1)
+                .resizable().interpolation(.none).frame(width: 1440, height: 378).offset(x: -112, y: 100).frame(width: 1200)
             VStack(spacing: 0) {
-                menuBar
-                HStack {
-                    Spacer()
-                    popover
-                        .padding(.trailing, 44)
+                menu
+                HStack(spacing: 0) {
+                    VStack(alignment: .leading, spacing: 26) {
+                        Image(decorative: Wordmark.draw(dark ? CatArt.cream : CatArt.ink), scale: 1)
+                            .resizable().interpolation(.none).frame(width: 504, height: 90)
+                        Text("A menu bar cat for\nClaude Code & Codex.")
+                            .font(.system(size: 40, weight: .heavy, design: .rounded)).tracking(-1)
+                        HStack(spacing: 34) {
+                            ForEach([CatPose.typing, .calling, .sleeping], id: \.rawValue) { pose in
+                                VStack(spacing: 10) {
+                                    Image(decorative: CatArt.menu(pose, frame: 0), scale: 1)
+                                        .resizable().interpolation(.none).frame(width: 84, height: 54)
+                                    Text(pose == .typing ? "Running" : pose == .calling ? "Needs you" : "Idle")
+                                        .font(.system(size: 17, weight: .bold, design: .monospaced))
+                                }
+                            }
+                        }
                         .padding(.top, 8)
+                    }
+                    .foregroundStyle(color)
+                    .padding(.leading, 116)
+                    .padding(.bottom, 94)
+                    Spacer()
+                    PopoverView(model: model, actions: PopoverActions(), frozenNow: Snapshot.now)
+                        .clipShape(RoundedRectangle(cornerRadius: 16))
+                        .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(.white.opacity(0.4)))
+                        .compositingGroup()
+                        .shadow(color: .black.opacity(0.3), radius: 22, y: 14)
+                        .padding(.trailing, 92)
+                        .padding(.bottom, 38)
                 }
-                Spacer(minLength: 0)
+                .frame(maxHeight: .infinity)
             }
         }
-        .frame(width: 1000, height: 520)
+        .frame(width: 1200, height: 630).clipped()
     }
 
-    private var tagline: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            Text("Every agent.\nOne glance.")
-                .font(.system(size: 54, weight: .bold))
-                .tracking(-1.6)
-                .lineSpacing(-4)
-            Text("Claude Code, Codex and friends —\nrunning, idle or waiting on you,\nright in your menu bar.")
-                .font(.system(size: 17, weight: .regular))
-                .foregroundStyle(.secondary)
-                .lineSpacing(3)
-            HStack(spacing: 8) {
-                ForEach(["100% Swift", "1.3 MB app", "11 MB RAM"], id: \.self) { t in
-                    Text(t)
-                        .font(.system(size: 12, weight: .semibold, design: .monospaced))
-                        .padding(.horizontal, 9).padding(.vertical, 5)
-                        .background(Capsule().strokeBorder(Color.primary.opacity(0.25), lineWidth: 1))
-                }
-            }
-            .padding(.top, 6)
-        }
-        .foregroundStyle(dark ? .white : .black)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-        .padding(.leading, 64)
-        .padding(.top, 30)
-    }
-
-    private var wallpaper: some View {
-        ZStack {
-            LinearGradient(colors: dark
-                           ? [Color(red: 0.06, green: 0.07, blue: 0.10), Color(red: 0.12, green: 0.10, blue: 0.16)]
-                           : [Color(red: 0.93, green: 0.92, blue: 0.95), Color(red: 0.86, green: 0.89, blue: 0.95)],
-                           startPoint: .topLeading, endPoint: .bottomTrailing)
-            RadialGradient(colors: [Theme.running.opacity(dark ? 0.22 : 0.25), .clear],
-                           center: UnitPoint(x: 0.15, y: 0.9), startRadius: 10, endRadius: 520)
-            RadialGradient(colors: [Theme.approval.opacity(dark ? 0.18 : 0.22), .clear],
-                           center: UnitPoint(x: 0.95, y: 0.05), startRadius: 10, endRadius: 460)
-        }
-    }
-
-    private var menuBar: some View {
-        HStack(spacing: 16) {
-            Image(systemName: "apple.logo").font(.system(size: 13, weight: .semibold))
-            Text("Terminal").font(.system(size: 13, weight: .bold))
-            ForEach(["Shell", "Edit", "View", "Window", "Help"], id: \.self) {
-                Text($0).font(.system(size: 13))
-            }
+    private var menu: some View {
+        HStack(spacing: 20) {
+            Image(systemName: "apple.logo")
+            Text("Terminal").bold()
+            ForEach(["Shell", "Edit", "View", "Window", "Help"], id: \.self) { Text($0) }
             Spacer()
-            Image(nsImage: StatusIcon.image(for: model.sessions, dark: dark, blinkPhase: true))
-                .padding(.horizontal, 7).padding(.vertical, 3)
-                .background(RoundedRectangle(cornerRadius: 5).fill(Color.primary.opacity(0.14)))
-            Image(systemName: "wifi").font(.system(size: 13))
-            Image(systemName: "magnifyingglass").font(.system(size: 13))
-            Image(systemName: "switch.2").font(.system(size: 13))
-            Text("Sun 9:41").font(.system(size: 13, weight: .medium))
+            Image(decorative: CatArt.menu(CatPose(model.summary), frame: 0), scale: 1)
+                .resizable().interpolation(.none).frame(width: 42, height: 27)
+                .padding(.horizontal, 10).padding(.vertical, 3)
+                .background(.white.opacity(0.3), in: RoundedRectangle(cornerRadius: 7))
+            Image(systemName: "battery.100percent")
+            Image(systemName: "wifi")
+            Image(systemName: "magnifyingglass")
+            Image(systemName: "switch.2")
+            Text("Sun 9:41").fontWeight(.medium)
         }
-        .foregroundStyle(dark ? .white : .black)
-        .padding(.horizontal, 16)
-        .frame(height: 30)
+        .font(.system(size: 16)).foregroundStyle(color)
+        .padding(.horizontal, 25).frame(height: 40)
         .background(dark ? Color.black.opacity(0.35) : Color.white.opacity(0.45))
-    }
-
-    private var popover: some View {
-        PopoverView(model: model, actions: PopoverActions(), frozenNow: Snapshot.now)
-            .background(
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .fill(dark ? Color(red: 0.16, green: 0.16, blue: 0.18).opacity(0.97) : Color(white: 0.985).opacity(0.97))
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .strokeBorder(Color.white.opacity(dark ? 0.12 : 0.6), lineWidth: 0.5)
-            )
-            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-            .shadow(color: .black.opacity(dark ? 0.55 : 0.18), radius: 30, y: 16)
     }
 }

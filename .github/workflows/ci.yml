@@ -15,5 +15,5 @@ jobs:
         run: scripts/bundle.sh
       - uses: actions/upload-artifact@v4
         with:
-          name: AgentBar.app
-          path: build/AgentBar.app
+          name: NekoBar.app
+          path: build/NekoBar.app

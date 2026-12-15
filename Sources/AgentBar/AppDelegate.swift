@@ -10,10 +10,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     private var statusItem: NSStatusItem!
     private var popover: NSPopover?
     private var keyMonitor: Any?
-    private var blinkTimer: Timer?
-    private var blinkPhase = true
+    private var frameTimer: Timer?
+    private var pose: CatPose = .away
+    private var frame = 0
     private var hotKey: HotKey?
-    private var lastIconKey = ""
+    private var lastDescription = ""
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
@@ -40,10 +41,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
 
         if settings.hotkey { hotKey = HotKey { [weak self] in self?.togglePopover() } }
 
-        // Redraw the icon when the menu bar flips between light and dark.
-        DistributedNotificationCenter.default().addObserver(
-            self, selector: #selector(appearanceChanged),
-            name: Notification.Name("AppleInterfaceThemeChangedNotification"), object: nil)
+        NSWorkspace.shared.notificationCenter.addObserver(
+            self, selector: #selector(motionChanged(_:)),
+            name: NSWorkspace.accessibilityDisplayOptionsDidChangeNotification, object: nil)
 
         model.start()
         updateIcon()
@@ -60,37 +60,39 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
 
     // MARK: - Icon
 
-    @objc private func appearanceChanged() {
-        lastIconKey = ""
-        updateIcon()
-    }
+    @objc private func motionChanged(_ notification: Notification) { updateIcon() }
 
     private func updateIcon() {
         guard let button = statusItem.button else { return }
-        let sessions = model.sessions
-        let needsBlink = sessions.contains { $0.state == .needsApproval }
-        if needsBlink, blinkTimer == nil {
-            blinkTimer = Timer.scheduledTimer(withTimeInterval: 0.7, repeats: true) { [weak self] _ in
-                MainActor.assumeIsolated {
-                    guard let self else { return }
-                    self.blinkPhase.toggle()
-                    self.updateIcon()
-                }
-            }
-            blinkTimer?.tolerance = 0.15
-        } else if !needsBlink, blinkTimer != nil {
-            blinkTimer?.invalidate()
-            blinkTimer = nil
-            blinkPhase = true
+        let next = model.pose
+        let description = model.previewPose.map { "NekoBar · Preview · " + $0.rawValue }
+            ?? StatusIcon.accessibilityText(model.summary)
+        if lastDescription != description {
+            lastDescription = description
+            button.setAccessibilityLabel(description)
+            button.toolTip = description
         }
-        let dark = button.effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-        // Only rasterise when something visible changed.
-        let key = "\(dark)|\(blinkPhase)|" + sessions.prefix(StatusIcon.maxBars).map(\.state.rawValue).joined(separator: ",")
-        guard key != lastIconKey else { return }
-        lastIconKey = key
-        button.image = StatusIcon.image(for: sessions, dark: dark, blinkPhase: blinkPhase || !needsBlink)
-        button.setAccessibilityLabel(StatusIcon.accessibilityText(for: sessions))
-        button.toolTip = StatusIcon.accessibilityText(for: sessions)
+
+        let animate = settings.animate && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+        let interval = animate ? next.interval : nil
+        guard pose != next || button.image == nil || frameTimer?.timeInterval != interval else { return }
+        frameTimer?.invalidate()
+        frameTimer = nil
+        pose = next
+        frame = 0
+        model.playback.frame = 0
+        button.image = StatusIcon.image(pose, frame: frame)
+        guard let interval else { return }
+        let timer = Timer.scheduledTimer(withTimeInterval: interval, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                self.frame = (self.frame + 1) % self.pose.frames
+                if self.model.fastPolling { self.model.playback.frame = self.frame }
+                self.statusItem.button?.image = StatusIcon.image(self.pose, frame: self.frame)
+            }
+        }
+        timer.tolerance = interval * 0.12
+        frameTimer = timer
     }
 
     // MARK: - Popover
@@ -113,6 +115,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         self.popover = popover
         model.refreshHookStatus()
         model.selection = model.sessions.first?.id
+        model.playback.frame = frame
         model.setFastPolling(true)
         popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
         popover.contentViewController?.view.window?.makeKey()
@@ -208,14 +211,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         toggle("A long task finishes", settings.notifyFinished, #selector(toggleNotifyFinished))
         toggle("Play sound", settings.sound, #selector(toggleSound))
         menu.addItem(.separator())
+        toggle("Animate Mochi", settings.animate, #selector(toggleAnimation))
         toggle("Precise mode (Claude Code hooks)", model.hooksInstalled, #selector(togglePreciseMode))
         toggle("Global shortcut ⌃⌥A", settings.hotkey, #selector(toggleHotkey))
         toggle("Launch at login", settings.launchAtLogin, #selector(toggleLaunchAtLogin))
         menu.addItem(.separator())
-        let about = NSMenuItem(title: "AgentBar on GitHub", action: #selector(openGitHub), keyEquivalent: "")
+        let about = NSMenuItem(title: "NekoBar on GitHub", action: #selector(openGitHub), keyEquivalent: "")
         about.target = self
         menu.addItem(about)
-        let quit = NSMenuItem(title: "Quit AgentBar", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        let quit = NSMenuItem(title: "Quit NekoBar", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         menu.addItem(quit)
 
         if let view {
@@ -227,6 +231,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
 
     @objc private func toggleNotifyApproval() { settings.notifyApproval.toggle() }
     @objc private func toggleNotifyFinished() { settings.notifyFinished.toggle() }
+    @objc private func toggleAnimation() {
+        settings.animate.toggle()
+        updateIcon()
+    }
     @objc private func toggleSound() { settings.sound.toggle() }
     @objc private func toggleLaunchAtLogin() { settings.launchAtLogin.toggle() }
     @objc private func toggleHotkey() {

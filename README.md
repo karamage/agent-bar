@@ -1,156 +1,93 @@
-<p align="center">
-  <img src="docs/icon.png" width="128" alt="AgentBar icon">
-</p>
+<h1 align="center">NekoBar</h1>
 
-<h1 align="center">AgentBar</h1>
+<p align="center"><b>A menu bar cat for Claude Code and Codex CLI.</b><br>
+Native Swift · macOS 14+ · Apple silicon &amp; Intel · MIT</p>
 
 <p align="center">
-  <b>Every coding agent on your Mac, one glance away.</b><br>
-  See which Claude Code and Codex sessions are running, idle, or stuck on a permission prompt,<br>
-  then jump to the right terminal tab in one click.
+  <img src="docs/mochi.gif" alt="Mochi types while agents run, raises a paw for permission and naps when they're done." width="648">
 </p>
 
 <p align="center">
-  <a href="https://github.com/karamage/agent-bar/releases/latest"><img src="https://img.shields.io/github/v/release/karamage/agent-bar?style=flat-square&color=3dd68c" alt="Release"></a>
-  <img src="https://img.shields.io/badge/macOS-14%2B-111?style=flat-square" alt="macOS 14+">
-  <img src="https://img.shields.io/badge/100%25-Swift-F05138?style=flat-square" alt="Swift">
-  <img src="https://img.shields.io/badge/app-1.3%20MB-111?style=flat-square" alt="1.3 MB">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-111?style=flat-square" alt="MIT"></a>
+  <a href="https://karamage.github.io/agent-bar/"><b>Try the animation</b></a> ·
+  <a href="#install">Install</a> ·
+  <a href="README.ja.md">日本語</a>
 </p>
+
+You have three terminals open. One agent is waiting for permission to run a migration.
+**Mochi raises a paw.** Click the cat to see the command, repository and worktree, then pick the session to go back to its terminal.
+
+| In the menu bar | What's happening |
+| --- | --- |
+| Typing on a purple laptop | At least one agent is working. |
+| Paw up, red **!** | A session needs approval. This takes priority over typing. |
+| Sleeping with a **Z** | All sessions are waiting for your next prompt. |
+| Resting without a **Z** | No terminal agents detected. Click Mochi to preview the poses. |
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/hero-dark.png">
-  <img src="docs/hero-light.png" alt="AgentBar popover listing four agent sessions: one needs approval for a database migration, two are running, one is idle">
+  <img src="docs/hero-light.png" alt="NekoBar with a Claude Code approval request, two running sessions and an idle session">
 </picture>
-
-<p align="center"><a href="https://karamage.github.io/agent-bar/"><b>Website</b></a> · <a href="https://github.com/karamage/agent-bar/releases/latest">Download</a> · <a href="README.ja.md">日本語</a></p>
-
----
-
-You started three agents in three worktrees. One has been sitting on
-`Allow Bash(pnpm db:migrate)?` for ten minutes, and you have no idea which tab it's in.
-
-AgentBar fixes that. The menu bar shows one slim bar per agent:
-
-| Glyph | Meaning |
-| --- | --- |
-| tall bar | **Running**: thinking, streaming or executing a tool |
-| <span>amber, blinking</span> | **Needs you**: blocked on a permission prompt |
-| short faded bar | **Idle**: finished its turn, waiting for your next prompt |
-
-Click it (or press <kbd>⌃</kbd><kbd>⌥</kbd><kbd>A</kbd> from anywhere) to see every session with its repo,
-branch, **git worktree**, time in the current state and total session time.
-Press <kbd>⌘1</kbd>–<kbd>⌘9</kbd> or <kbd>↩</kbd> to jump to that agent's terminal.
-
-## Features
-
-- **Running, idle and needs-approval states** for Claude Code and Codex CLI. Gemini CLI is detected too (experimental).
-- **Worktree aware.** Linked worktrees get their own badge, so `atlas` on `main` and `atlas` on `fix/refund-race` don't look the same.
-- **Timers.** Time in the current state and total session uptime, updating live.
-- **One-click switching.** Brings the hosting app to the front: Ghostty, iTerm2, Terminal, Warp, kitty, WezTerm, cmux, VS Code, Cursor, Zed and others. In Terminal.app and iTerm2 it selects the exact tab.
-- **Notifications** when an agent needs approval, or when a turn longer than 20 s finishes while you're looking at something else. Clicking the notification takes you to the session.
-- **Zero config.** Install, launch, done. Optional *precise mode* adds Claude Code hooks for exact, instant approval detection.
-- **Keyboard first.** <kbd>⌃⌥A</kbd> to open, <kbd>↑</kbd><kbd>↓</kbd>/<kbd>j</kbd><kbd>k</kbd> to move, <kbd>↩</kbd> to switch, <kbd>esc</kbd> to close.
-
-## Built to stay out of the way
-
-AgentBar runs all day, so it has to cost close to nothing.
-
-| | AgentBar |
-| --- | --- |
-| App bundle | **1.3 MB** on Apple silicon, 2.1 MB universal. No Electron, no web views, no dependencies |
-| Memory, idle | **~11 MB** physical footprint |
-| CPU, idle | **~0.1 %** (one refresh every 3 s) |
-| One full refresh | **~0.3 ms** on an M-series Mac, 570 processes |
-| Hook latency | **~15 ms**, Foundation-only helper binary |
-
-How: the whole process table comes from a single `sysctl(KERN_PROC_ALL)` call. Only processes that own
-a terminal *and* look like an agent get a closer look via `proc_pidinfo`. Git metadata is read straight
-from `.git/HEAD` (no `git` subprocess). Transcript tails are cached on mtime and size. Polling uses
-`DispatchSourceTimer` with generous leeway so macOS can coalesce wakeups, and the hook folder is watched
-with a kqueue source so hook events show up instantly without faster polling. Animations are tied
-to a 1 Hz clock instead of running every frame. Run `AgentBar --bench` to measure on your machine.
 
 ## Install
 
-**Download:** grab `AgentBar.zip` from the [latest release](https://github.com/karamage/agent-bar/releases/latest), unzip, move to `/Applications`, open.
+For the cat edition, use **NekoBar.zip** from [Releases](https://github.com/karamage/agent-bar/releases) when available. Unzip, move NekoBar to Applications and open it. Older AgentBar builds have the original bar icon.
 
-> [!NOTE]
-> Release builds are not notarized yet, so macOS blocks the first launch. Open **System Settings → Privacy & Security** and click **Open Anyway**, or run `xattr -dr com.apple.quarantine /Applications/AgentBar.app`. Building from source avoids this entirely.
-
-**Build from source** (only Command Line Tools needed, no Xcode):
+To run this checkout with Swift 6 and the macOS Command Line Tools:
 
 ```sh
-git clone https://github.com/karamage/agent-bar && cd agent-bar
-make install        # builds build/AgentBar.app and copies it to /Applications
+git clone https://github.com/karamage/agent-bar
+cd agent-bar
+make run
 ```
 
-On first launch, macOS asks whether AgentBar may send notifications. The first time you switch to a
-Terminal.app or iTerm2 tab, it asks for Automation permission. That's what lets AgentBar select the exact tab.
+`make install` builds and copies the app to Applications. Quit the old AgentBar first if upgrading. NekoBar keeps the original bundle identifier, preferences and hook paths.
 
-## How it works
+> [!NOTE]
+> Distribution builds are not notarized. If macOS blocks a download, verify the source before choosing **System Settings → Privacy & Security → Open Anyway**. You can also build locally.
 
-AgentBar combines several signals and picks the most reliable one available:
+Start `claude` or `codex` in a terminal. NekoBar watches interactive CLI sessions. Gemini CLI detection is experimental. Desktop app chats are outside its scope.
 
-1. **Processes.** Agents are found by executable and argv (`claude`, `codex`, node shims), with their
-   working directory, TTY and start time. Wrapper processes are folded into the real agent.
-2. **Transcripts.** Claude Code writes `~/.claude/projects/<cwd>/<session>.jsonl` and Codex writes
-   `~/.codex/sessions/YYYY/MM/DD/rollout-*.jsonl`. The last entries tell whether the model is mid-turn,
-   waiting on a tool, or done.
-3. **Process activity.** CPU time since the last refresh, plus whether a tool subprocess started after
-   the last transcript write. A pending tool call with no subprocess and no activity means the agent is
-   waiting for your approval.
-4. **Hooks** (*precise mode*, optional). Claude Code fires `PermissionRequest`, `Notification`, `Stop` and
-   friends. AgentBar's tiny `agentbar-hook` binary records them, so approvals are exact and instant.
+## Get back to work
 
-Hover a row to see whether its state was reported by hooks or inferred. The inference rules are pure
-functions covered by unit tests (`make test`).
+- Press <kbd>⌃⌥A</kbd> to open the list. Move with <kbd>↑</kbd> <kbd>↓</kbd> or <kbd>j</kbd> <kbd>k</kbd>. Jump with <kbd>↩</kbd> or <kbd>⌘1</kbd>–<kbd>⌘9</kbd>. Close with <kbd>Esc</kbd>.
+- Each row shows the repo, branch, path, time in the current state and session age. Stacked squares mark a linked Git worktree. Right-click a row to copy the path or reveal it in Finder.
+- Terminal.app and iTerm2 can select the exact tab with Automation permission. For apps like Ghostty, Warp, kitty, WezTerm, cmux, VS Code, Cursor and Zed, NekoBar brings the host app forward.
+- Click an approval or completion notification to switch back. Completion alerts are for turns of at least 20 seconds while you're looking elsewhere.
+- Right-click Mochi for notifications, sound, launch at login and **Animate Mochi**. macOS Reduce Motion also stops the animation. Each pose is readable as a still.
+- Click the big cat in the panel to give Mochi a pat.
 
-### Precise mode (Claude Code hooks)
+## Local by design
 
-Click **Enable precise mode** in the popover footer. AgentBar then:
+The app has no network requests, accounts, analytics or third-party dependencies. It reads local process information, Git metadata, the tail of transcript files, and optional hook events. It polls every three seconds in the background and more often with the panel open. The animation reuses cached frames and stops when there are no sessions.
 
-- writes a 5-line shim to `~/.agentbar/bin/agentbar-hook`, which always exits 0 so it can never block Claude, and
-- adds entries for `SessionStart`, `UserPromptSubmit`, `PermissionRequest`, `Notification`, `Stop` and `SessionEnd`
-  to `~/.claude/settings.json`. Your existing hooks are kept, and a backup is saved as `settings.json.agentbar-backup`.
+NekoBar estimates activity from process CPU time, tool subprocesses and recent Claude Code or Codex transcript entries. Inferred approvals can be wrong. Hover over a row to check the source of the state.
 
-Turn it off from the ⚙︎ menu and AgentBar removes exactly its own entries.
+### Claude Code hooks
 
-### Codex `notify` (optional)
+Choose **Enable precise mode** in the panel for direct permission events. The app maintains a shim at `~/.agentbar/bin/agentbar-hook`. Precise mode adds hooks for `SessionStart`, `UserPromptSubmit`, `PermissionRequest`, `Notification`, `Stop` and `SessionEnd` to `~/.claude/settings.json`. Existing hooks are preserved and a backup is saved as `settings.json.agentbar-backup`. Disable precise mode in Settings to remove NekoBar's entries.
 
-Codex supports a single `notify` program. If you aren't using it for anything else, add this to
-`~/.codex/config.toml` for instant turn-complete updates:
+### Codex notifications
+
+If you don't already use Codex's `notify` program, you can add this to `~/.codex/config.toml` for turn-complete events. Replace `YOU` with your home directory name.
 
 ```toml
 notify = ["/Users/YOU/.agentbar/bin/agentbar-hook", "codex"]
 ```
 
-## CLI
-
-```sh
-/Applications/AgentBar.app/Contents/MacOS/AgentBar --list    # what AgentBar sees right now
-/Applications/AgentBar.app/Contents/MacOS/AgentBar --bench   # refresh cost on this machine
-```
-
-## Privacy
-
-AgentBar is fully local. It makes no network requests, collects no analytics, and only reads metadata:
-process info, the tail of transcript files to determine state, and `.git/HEAD`. It never uploads anything.
-
 ## Development
 
 ```sh
-make run        # build and launch the app
-make test       # 30+ unit tests (Swift Testing)
-make snapshot   # re-render docs/hero-*.png from demo data
-make icon       # re-render the app icon from code
+make test       # Swift Testing
+make snapshot   # regenerate site sprites, GIF and screenshots from demo sessions
+make icon       # render the cat icon
+make zip        # universal build/NekoBar.zip
+
+# The executable retains its original name.
+/Applications/NekoBar.app/Contents/MacOS/AgentBar --list
+/Applications/NekoBar.app/Contents/MacOS/AgentBar --bench
 ```
 
-The code is split into `AgentBarCore` (Foundation only: discovery, inference, hooks; fully unit tested),
-`AgentBar` (AppKit + SwiftUI menu bar app) and `agentbar-hook` (the hook helper).
-See [CONTRIBUTING.md](CONTRIBUTING.md). Support for another agent usually means one case in
-`AgentClassifier` plus a transcript parser.
+See [CONTRIBUTING.md](CONTRIBUTING.md) to add another agent or work on the pixel art.
+If Mochi caught a permission prompt you would have missed, a GitHub star helps other developers find NekoBar.
 
-## License
-
-MIT © karamage
+[MIT](LICENSE) © karamage
