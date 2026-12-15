@@ -7,7 +7,7 @@ macOS 14 以降 · Apple silicon / Intel · Swift · MIT</p>
   <img src="docs/mochi.gif" alt="作業中はタイピング、承認待ちは前足を上げてお知らせ、終わったらお昼寝するネコのもち" width="648">
 </p>
 
-<p align="center"><a href="https://karamage.github.io/agent-bar/ja/"><b>動きを試す</b></a> · <a href="#インストール">インストール</a> · <a href="README.md">English</a></p>
+<p align="center"><a href="https://github.com/karamage/agent-bar/releases/latest/download/NekoBar.dmg"><b>NekoBar.dmg をダウンロード</b></a> · <a href="https://karamage.github.io/agent-bar/ja/">動きを試す</a> · <a href="#インストール">インストール</a> · <a href="README.md">English</a></p>
 
 ターミナルを3つ開いて、別々の作業を並行中。そのうちの1つがマイグレーションの実行許可を求めると、メニューバーで**ネコの「もち」が前足を上げます**。クリックしてリポジトリやブランチ、コマンドを確認し、セッションを選ぶと作業中のターミナルに戻れます。
 

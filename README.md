@@ -8,7 +8,8 @@ Native Swift · macOS 14+ · Apple silicon &amp; Intel · MIT</p>
 </p>
 
 <p align="center">
-  <a href="https://karamage.github.io/agent-bar/"><b>Try the animation</b></a> ·
+  <a href="https://github.com/karamage/agent-bar/releases/latest/download/NekoBar.dmg"><b>Download NekoBar.dmg</b></a> ·
+  <a href="https://karamage.github.io/agent-bar/">Try the animation</a> ·
   <a href="#install">Install</a> ·
   <a href="README.ja.md">日本語</a>
 </p>
