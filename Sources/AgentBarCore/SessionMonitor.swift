@@ -44,6 +44,14 @@ public final class SessionMonitor {
         }
 
         var claimed = Set<String>()
+        // Claude Code names each live process's transcript; reserve those before guessing for the rest.
+        var pinned: [Int32: String] = [:]
+        for c in candidates where c.kind == .claude && hookByPID[c.row.pid]?.transcript == nil {
+            if let path = ClaudeTranscript.transcriptPath(pid: c.row.pid, home: home) {
+                pinned[c.row.pid] = path
+                claimed.insert(path)
+            }
+        }
         var sessions: [AgentSession] = []
         // Oldest first so that when two agents share a cwd, the older one claims the older transcript.
         for c in candidates.sorted(by: { $0.row.startedAt < $1.row.startedAt }) {
@@ -66,7 +74,9 @@ public final class SessionMonitor {
 
             let hook = hookByPID[pid]
             var transcript: String? = hook?.transcript
-            if transcript == nil {
+            if transcript == nil, let path = pinned[pid] {
+                transcript = FileStat.mtime(path) != nil ? path : nil
+            } else if transcript == nil {
                 if mem.transcript == nil || now.timeIntervalSince(mem.transcriptCheckedAt) > 8 {
                     mem.transcript = locateTranscript(kind: c.kind, cwd: cwd, start: c.row.startedAt, claimed: claimed)
                     mem.transcriptCheckedAt = now
@@ -79,6 +89,10 @@ public final class SessionMonitor {
             var lastWrite: Date?
             if let t = transcript {
                 (lastWrite, activity) = readActivity(path: t, kind: c.kind)
+            } else if c.kind != .gemini {
+                // Claude Code and Codex log every turn, so no transcript means no turn has started.
+                // Their MCP servers and background helpers are child processes, not work.
+                activity = .turnEnded
             }
 
             let signals = StateResolver.Signals(

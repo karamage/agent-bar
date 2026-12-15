@@ -104,6 +104,45 @@ import Testing
         #expect(a == .assistantText)
     }
 
+    @Test func claudeBashModeIsNotAModelTurn() {
+        // `!` commands run without the model; Claude Code logs them as user lines.
+        let a = ClaudeTranscript.activity(from: lines(
+            #"{"type":"assistant","message":{"stop_reason":"end_turn","content":[{"type":"text","text":"Done."}]}}"#,
+            #"{"type":"user","isMeta":true,"message":{"content":"<local-command-caveat>Caveat</local-command-caveat>"}}"#,
+            #"{"type":"user","message":{"content":"<bash-input>ls</bash-input>"}}"#,
+            #"{"type":"user","message":{"content":"<bash-stdout>a b</bash-stdout><bash-stderr></bash-stderr>"}}"#,
+            #"{"type":"last-prompt","x":1}"#))
+        #expect(a == .turnEnded)
+    }
+
+    @Test func claudeIdleCompactionEndsTurn() {
+        let compacted = [
+            #"{"type":"assistant","message":{"stop_reason":"end_turn","content":[{"type":"text","text":"Done."}]}}"#,
+            #"{"type":"system","subtype":"compact_boundary","compactMetadata":{"trigger":"auto"}}"#,
+            #"{"type":"user","isCompactSummary":true,"message":{"content":"This session is being continued..."}}"#,
+        ]
+        // Mid-turn auto-compaction: the model continues afterwards.
+        #expect(ClaudeTranscript.activity(from: compacted.map { Substring($0) }) == .modelTurn)
+        // Compaction while the user is away leaves the session idle.
+        let idle = compacted + [#"{"type":"system","subtype":"informational","content":"Compacted while idle","tag":"compacted_while_away"}"#]
+        #expect(ClaudeTranscript.activity(from: idle.map { Substring($0) }) == .turnEnded)
+        // A prompt sent after that starts a new turn.
+        let resumed = idle + [#"{"type":"user","message":{"content":"next task"}}"#]
+        #expect(ClaudeTranscript.activity(from: resumed.map { Substring($0) }) == .modelTurn)
+    }
+
+    @Test func claudeTranscriptFromSessionFile() throws {
+        let home = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: home) }
+        let dir = home.appendingPathComponent(".claude/sessions")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        try #"{"pid":42,"sessionId":"abc-123","cwd":"/w/app","status":"idle"}"#
+            .write(to: dir.appendingPathComponent("42.json"), atomically: true, encoding: .utf8)
+        #expect(ClaudeTranscript.transcriptPath(pid: 42, home: home.path)
+            == "\(home.path)/.claude/projects/-w-app/abc-123.jsonl")
+        #expect(ClaudeTranscript.transcriptPath(pid: 43, home: home.path) == nil)
+    }
+
     @Test func claudeProjectDir() {
         #expect(ClaudeTranscript.projectDirectory(for: "/Users/me/my.app/x_y", home: "/Users/me")
             == "/Users/me/.claude/projects/-Users-me-my-app-x-y")

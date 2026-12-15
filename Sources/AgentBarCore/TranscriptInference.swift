@@ -46,6 +46,8 @@ private func parse(_ line: Substring) -> [String: Any]? {
 public enum ClaudeTranscript {
     public static func activity(from lines: [Substring]) -> TranscriptActivity? {
         for line in lines.reversed() {
+            // Compaction while the user was away writes a summary that reads like a prompt.
+            if line.contains("\"tag\":\"compacted_while_away\"") { return .turnEnded }
             // Cheap pre-filter before paying for JSON parsing.
             guard line.contains("\"type\":\"assistant\"") || line.contains("\"type\":\"user\"") else { continue }
             guard let obj = parse(line), let type = obj["type"] as? String else { continue }
@@ -71,6 +73,8 @@ public enum ClaudeTranscript {
                 if let s = content as? String {
                     if s.contains("[Request interrupted by user") { return .turnEnded }
                     if s.hasPrefix("<command-name>") || s.hasPrefix("<local-command") { return .turnEnded }
+                    // `!` shell commands run without the model.
+                    if s.hasPrefix("<bash-input>") || s.hasPrefix("<bash-stdout>") || s.hasPrefix("<bash-stderr>") { return .turnEnded }
                     return .modelTurn
                 }
                 if let blocks = content as? [[String: Any]] {
@@ -81,6 +85,17 @@ public enum ClaudeTranscript {
             }
         }
         return nil
+    }
+
+    /// The transcript of a live Claude Code process, named by the `~/.claude/sessions/<pid>.json`
+    /// that Claude Code keeps for it. nil when there is no such file (older versions).
+    /// The file may not exist yet: Claude Code creates it on the first prompt.
+    public static func transcriptPath(pid: Int32, home: String = NSHomeDirectory()) -> String? {
+        struct SessionFile: Decodable { var sessionId: String; var cwd: String }
+        guard let data = FileManager.default.contents(atPath: "\(home)/.claude/sessions/\(pid).json"),
+              let s = try? JSONDecoder().decode(SessionFile.self, from: data),
+              !s.sessionId.isEmpty, !s.sessionId.contains("/") else { return nil }
+        return "\(projectDirectory(for: s.cwd, home: home))/\(s.sessionId).jsonl"
     }
 
     /// `~/.claude/projects/<cwd with every non-alphanumeric replaced by '-'>`
