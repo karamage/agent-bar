@@ -1,4 +1,4 @@
-.PHONY: build app run install test snapshot artwork icon dmg zip clean
+.PHONY: build app run install test snapshot artwork icon dmg zip release clean
 
 build:
 	swift build
@@ -40,6 +40,9 @@ dmg:
 zip:
 	UNIVERSAL=1 scripts/bundle.sh
 	cd build && ditto -c -k --keepParent NekoBar.app NekoBar.zip
+
+release:
+	scripts/release.sh
 
 clean:
 	rm -rf .build build

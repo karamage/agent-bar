@@ -25,4 +25,7 @@ hdiutil create \
   "$DMG"
 
 rm -rf "$STAGE"
+if [[ "${SIGN_IDENTITY:--}" != "-" ]]; then
+  codesign --force --timestamp --sign "$SIGN_IDENTITY" "$DMG"
+fi
 echo "Built $DMG ($(du -sh "$DMG" | cut -f1))"

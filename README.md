@@ -43,7 +43,7 @@ make run
 `make install` builds and copies the app to Applications. Quit the old AgentBar first if upgrading. NekoBar keeps the original bundle identifier, preferences and hook paths.
 
 > [!NOTE]
-> Distribution builds are not notarized. If macOS blocks a download, verify the source before choosing **System Settings → Privacy & Security → Open Anyway**. You can also build locally.
+> Release builds are signed with a Developer ID certificate and notarized by Apple. You can also build locally from source.
 
 Start `claude` or `codex` in a terminal. NekoBar watches interactive CLI sessions. Gemini CLI detection is experimental. Desktop app chats are outside its scope.
 
@@ -82,6 +82,7 @@ make snapshot   # regenerate site sprites, GIF and screenshots from demo session
 make icon       # render the cat icon
 make dmg        # universal build/NekoBar.dmg
 make zip        # universal build/NekoBar.zip
+make release    # universal signed + notarized DMG and ZIP
 
 # The executable retains its original name.
 /Applications/NekoBar.app/Contents/MacOS/AgentBar --list

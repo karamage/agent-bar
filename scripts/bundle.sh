@@ -33,8 +33,12 @@ cp Resources/AppIcon.icns "$APP/Contents/Resources/"
 sed -e "s/__VERSION__/$VERSION/" -e "s/__BUILD__/$BUILD/" Resources/Info.plist > "$APP/Contents/Info.plist"
 printf 'APPL????' > "$APP/Contents/PkgInfo"
 
-# Ad-hoc signature (replace "-" with your Developer ID to distribute outside your machine).
-codesign --force --options runtime --sign "${SIGN_IDENTITY:--}" "$APP/Contents/MacOS/agentbar-hook"
-codesign --force --options runtime --sign "${SIGN_IDENTITY:--}" "$APP"
+# Sign with Developer ID (with secure timestamp for notarization) or ad-hoc "-" locally.
+SIGN_FLAGS=(--force --options runtime --sign "${SIGN_IDENTITY:--}")
+if [[ "${SIGN_IDENTITY:--}" != "-" ]]; then
+  SIGN_FLAGS+=(--timestamp)
+fi
+codesign "${SIGN_FLAGS[@]}" "$APP/Contents/MacOS/agentbar-hook"
+codesign "${SIGN_FLAGS[@]}" "$APP"
 
 echo "Built $APP ($(du -sh "$APP" | cut -f1)) v$VERSION"
